@@ -1,0 +1,18 @@
+param([string]$Table, [string]$Name, [string]$Field, [string]$File)
+$content = Get-Content -Raw $File
+$json = $content | ConvertTo-Json
+$js = @"
+var gr = new GlideRecord('$Table');
+gr.addQuery('name', '$Name');
+gr.query();
+if (gr.next()) {
+  gr.setValue('$Field', $json);
+  gr.update();
+  gs.print('Updated $Table / $Name / $Field');
+} else {
+  gs.print('NOT FOUND: $Table / $Name');
+}
+"@
+$tmp = Join-Path $env:TEMP "push_$Name.js"
+Set-Content -Path $tmp -Value $js -Encoding utf8
+now-sdk exec --file $tmp -a pdi-agent-exec --scope global --reason "push $Name $Field"
